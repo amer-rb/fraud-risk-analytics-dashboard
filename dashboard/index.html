@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fraud Risk Analytics Dashboard</title>
+  <style>
+    :root {
+      --ink: #4a4f58;
+      --muted: #6c7280;
+      --line: #d9dee8;
+      --panel: #ffffff;
+      --page: #eef3fb;
+      --rail: #e4ecf8;
+      --fraud: #c43d3d;
+      --safe: #dbe4f2;
+      --accent: #6697f6;
+      --accent-strong: #4f86ee;
+      --accent-soft: #edf4ff;
+      --success: #18a118;
+      --warning: #5f6f89;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    .app-shell {
+      display: grid;
+      grid-template-columns: 156px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .side-rail {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--rail);
+      border-right: 1px solid #d5deec;
+      box-shadow: 8px 0 28px rgba(44, 65, 101, 0.08);
+      display: flex;
+      flex-direction: column;
+      padding: 30px 18px;
+      gap: 16px;
+    }
+    .rail-title {
+      color: #7a8391;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      line-height: 1.45;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .dashboard {
+      width: min(1220px, 100%);
+      margin: 0 auto;
+      padding: 42px 32px 38px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 28px;
+      align-items: flex-start;
+      margin-bottom: 26px;
+    }
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    .eyebrow strong {
+      font-weight: 700;
+    }
+    h1 {
+      margin: 0 0 30px;
+      font-size: 29px;
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      color: #575b61;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .header-tools {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 24px;
+      padding-top: 24px;
+      min-width: 420px;
+    }
+    .last-updated {
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .last-updated::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+    .segmented {
+      display: grid;
+      gap: 10px;
+    }
+    .segmented button {
+      appearance: none;
+      border: 0;
+      background: rgba(255, 255, 255, 0.55);
+      color: #333942;
+      border-radius: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(137, 149, 166, 0.16);
+      transition: background 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+    }
+    .segmented button:hover {
+      background: #fff;
+    }
+    .segmented button.active {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(102, 151, 246, 0.45);
+    }
+    .focus-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      border-left: 3px solid var(--accent);
+      padding-left: 12px;
+      max-width: 380px;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .card, .chart, .table-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: none;
+    }
+    .card {
+      overflow: hidden;
+      padding: 20px 24px;
+      min-height: 96px;
+    }
+    .card .label {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .card .value {
+      font-size: 25px;
+      font-weight: 300;
+      line-height: 1.05;
+      color: #53575d;
+    }
+    .card .note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+    .chart {
+      padding: 22px 20px 18px;
+      min-height: 372px;
+    }
+    .chart.wide {
+      grid-column: 1 / -1;
+    }
+    .chart h2, .table-card h2 {
+      margin: 0 0 4px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0;
+      color: #545961;
+    }
+    .chart p, .table-card p {
+      margin: 0 0 16px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+      text-align: center;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .axis, .tick {
+      stroke: #d6dce5;
+      stroke-width: 1;
+    }
+    .axis-label, .chart-label {
+      fill: var(--muted);
+      font-size: 12px;
+    }
+    .value-label {
+      fill: var(--ink);
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .insights {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      margin: 20px 0;
+    }
+    .insight {
+      padding: 18px 20px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: none;
+    }
+    .insight:nth-child(2) {
+      border-left-color: var(--fraud);
+    }
+    .insight:nth-child(3) {
+      border-left-color: var(--warning);
+    }
+    .insight strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .insight p {
+      margin: 0;
+      color: #344054;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .table-card {
+      grid-column: 1 / -1;
+      padding: 22px 20px 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      background: #f4f7fb;
+    }
+    tbody tr:hover {
+      background: #f9fafb;
+    }
+    td.num, th.num {
+      text-align: right;
+    }
+    footer {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .side-rail {
+        display: none;
+      }
+      .dashboard {
+        padding: 22px;
+      }
+      .kpis, .grid, .insights {
+        grid-template-columns: 1fr;
+      }
+      header {
+        display: block;
+      }
+      .header-tools {
+        align-items: flex-start;
+        min-width: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="side-rail" aria-label="Dashboard navigation">
+      <div class="rail-title">Transaction Focus</div>
+      <div class="segmented" id="typeControls"></div>
+    </aside>
+  <main class="dashboard">
+    <header>
+      <div>
+        <h1>Fraud Risk Analytics Dashboard</h1>
+        <p class="eyebrow">Welcome, <strong>Guest!</strong></p>
+        <p class="subtitle">PaySim transaction analysis using Python, SQL, and a rule-based investigation score.</p>
+      </div>
+      <div class="header-tools">
+        <div class="last-updated">Generated: June 01, 2026</div>
+        <div class="focus-note" id="focusNote"></div>
+      </div>
+    </header>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="insights">
+      <div class="insight">
+        <strong>Fraud is highly concentrated</strong>
+        <p>Confirmed fraud appears in Transfer and Cash-out activity, making those transaction types the first monitoring priority.</p>
+      </div>
+      <div class="insight">
+        <strong>Fraud value is material</strong>
+        <p>The confirmed fraud exposure is over $12B in the PaySim simulation, giving the dashboard a clear business impact story.</p>
+      </div>
+      <div class="insight">
+        <strong>Risk rules create a review queue</strong>
+        <p>The rule-based flags help prioritize unusual amounts, emptied origin accounts, and risky transfer/cash-out patterns.</p>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="chart">
+        <h2>Fraud Value by Transaction Type</h2>
+        <p>Transfer and Cash-out represent the confirmed fraud exposure in the dataset.</p>
+        <div id="fraudValueByType"></div>
+      </article>
+
+      <article class="chart">
+        <h2>Fraud Rate by Transaction Type</h2>
+        <p>Fraud count divided by the full transaction volume for each type.</p>
+        <div id="fraudRateByType"></div>
+      </article>
+
+      <article class="chart">
+        <h2>Confirmed Fraud by Risk Band</h2>
+        <p>Distribution of confirmed fraud across the engineered risk bands.</p>
+        <div id="fraudByRisk"></div>
+      </article>
+
+      <article class="chart">
+        <h2>Most Useful Fraud Flags</h2>
+        <p>Rule flags ranked by the share of confirmed fraud transactions they capture.</p>
+        <div id="flagCapture"></div>
+      </article>
+
+      <article class="chart wide">
+        <h2>Daily Fraud Trend</h2>
+        <p>Confirmed fraud activity over PaySim simulation days.</p>
+        <div id="dailyTrend"></div>
+      </article>
+
+      <article class="table-card">
+        <h2>Top High-Risk Transactions</h2>
+        <p>Sample of transactions that would be prioritized for analyst review.</p>
+        <div id="topTransactions"></div>
+      </article>
+    </section>
+
+    <footer>
+      Data note: headline transaction volume uses the full PaySim processed summary. Fraud counts and fraud value use the Tableau-ready extract, which preserves all confirmed fraud rows while sampling legitimate transactions for dashboard performance.
+    </footer>
+  </main>
+  </div>
+
+  <script>
+    const metrics = {"kpis": {"total_transactions": 6362620, "total_value": 1144392944759.77, "fraud_count": 8213, "fraud_value": 12056415427.84, "fraud_rate": 0.001290820448180152, "avg_risk_score": 16.229621079052343}, "type_summary": [{"transaction_type": "TRANSFER", "transaction_count": 532909, "total_value": 485291987263.17, "fraud_count": 4097.0, "fraud_value": 6067213184.01, "avg_risk_score": 56.11178911398584, "fraud_rate": 0.007687991758442811}, {"transaction_type": "CASH_OUT", "transaction_count": 2237500, "total_value": 394412995224.49, "fraud_count": 4116.0, "fraud_value": 5989202243.83, "avg_risk_score": 54.73639455782313, "fraud_rate": 0.0018395530726256983}, {"transaction_type": "CASH_IN", "transaction_count": 1399284, "total_value": 236367391912.46, "fraud_count": 0.0, "fraud_value": 0.0, "avg_risk_score": 0.0, "fraud_rate": 0.0}, {"transaction_type": "DEBIT", "transaction_count": 41432, "total_value": 227199221.28, "fraud_count": 0.0, "fraud_value": 0.0, "avg_risk_score": 0.0, "fraud_rate": 0.0}, {"transaction_type": "PAYMENT", "transaction_count": 2151495, "total_value": 28093371138.37, "fraud_count": 0.0, "fraud_value": 0.0, "avg_risk_score": 0.0, "fraud_rate": 0.0}], "risk_summary": [{"risk_band": "Low", "fraud_count": 768, "fraud_value": 60650364.16, "fraud_share": 0.09351028856690613}, {"risk_band": "Medium", "fraud_count": 2345, "fraud_value": 279101157.96, "fraud_share": 0.2855229514184829}, {"risk_band": "High", "fraud_count": 3571, "fraud_value": 6299036734.45, "fraud_share": 0.43479849019846584}, {"risk_band": "Critical", "fraud_count": 1529, "fraud_value": 5417627171.27, "fraud_share": 0.18616826981614515}], "daily_trend": [{"transaction_day": 1, "transaction_count": 574255, "fraud_count": 271, "fraud_value": 211163827.46, "fraud_rate": 0.00047191578654082243}, {"transaction_day": 2, "transaction_count": 455238, "fraud_count": 309, "fraud_value": 379239685.07, "fraud_rate": 0.0006787658323777892}, {"transaction_day": 3, "transaction_count": 1070, "fraud_count": 310, "fraud_value": 394508860.6, "fraud_rate": 0.2897196261682243}, {"transaction_day": 4, "transaction_count": 28240, "fraud_count": 262, "fraud_value": 438246816.02, "fraud_rate": 0.009277620396600567}, {"transaction_day": 5, "transaction_count": 9789, "fraud_count": 252, "fraud_value": 244980578.12, "fraud_rate": 0.025743181121667177}, {"transaction_day": 6, "transaction_count": 441005, "fraud_count": 228, "fraud_value": 367233582.4, "fraud_rate": 0.0005170009410324146}, {"transaction_day": 7, "transaction_count": 420583, "fraud_count": 272, "fraud_value": 401790128.8, "fraud_rate": 0.0006467213368110456}, {"transaction_day": 8, "transaction_count": 449637, "fraud_count": 278, "fraud_value": 351994017.01, "fraud_rate": 0.0006182765208379204}, {"transaction_day": 9, "transaction_count": 417919, "fraud_count": 255, "fraud_value": 384571254.76, "fraud_rate": 0.0006101660848154786}, {"transaction_day": 10, "transaction_count": 392945, "fraud_count": 282, "fraud_value": 373060698.37, "fraud_rate": 0.000717657687462622}, {"transaction_day": 11, "transaction_count": 417859, "fraud_count": 262, "fraud_value": 420456884.74, "fraud_rate": 0.0006270057603162789}, {"transaction_day": 12, "transaction_count": 349776, "fraud_count": 298, "fraud_value": 427983144.39, "fraud_rate": 0.0008519738346827684}, {"transaction_day": 13, "transaction_count": 428583, "fraud_count": 242, "fraud_value": 424150490.42, "fraud_rate": 0.0005646514210782976}, {"transaction_day": 14, "transaction_count": 397876, "fraud_count": 246, "fraud_value": 273871833.92, "fraud_rate": 0.0006182830831716414}, {"transaction_day": 15, "transaction_count": 401282, "fraud_count": 250, "fraud_value": 389990810.72, "fraud_rate": 0.0006230032745052108}, {"transaction_day": 16, "transaction_count": 375594, "fraud_count": 252, "fraud_value": 335599134.8, "fraud_rate": 0.0006709372354190961}, {"transaction_day": 17, "transaction_count": 425766, "fraud_count": 320, "fraud_value": 636928450.15, "fraud_rate": 0.0007515865522376141}, {"transaction_day": 18, "transaction_count": 20999, "fraud_count": 268, "fraud_value": 544666009.37, "fraud_rate": 0.012762512500595267}, {"transaction_day": 19, "transaction_count": 11300, "fraud_count": 256, "fraud_value": 460728183.88, "fraud_rate": 0.02265486725663717}, {"transaction_day": 20, "transaction_count": 19727, "fraud_count": 236, "fraud_value": 276683328.7, "fraud_rate": 0.01196329903178385}, {"transaction_day": 21, "transaction_count": 24593, "fraud_count": 272, "fraud_value": 389222618.62, "fraud_rate": 0.01106005774000732}, {"transaction_day": 22, "transaction_count": 53437, "fraud_count": 256, "fraud_value": 408818642.14, "fraud_rate": 0.0047906881000056144}, {"transaction_day": 23, "transaction_count": 51012, "fraud_count": 216, "fraud_value": 219389372.0, "fraud_rate": 0.004234297812279464}, {"transaction_day": 24, "transaction_count": 32709, "fraud_count": 280, "fraud_value": 334491241.74, "fraud_rate": 0.008560335075972973}, {"transaction_day": 25, "transaction_count": 57853, "fraud_count": 240, "fraud_value": 308205485.56, "fraud_rate": 0.004148445197310425}, {"transaction_day": 26, "transaction_count": 13885, "fraud_count": 272, "fraud_value": 395936994.59, "fraud_rate": 0.019589485055815627}, {"transaction_day": 27, "transaction_count": 8578, "fraud_count": 280, "fraud_value": 437595788.12, "fraud_rate": 0.03264164140825367}, {"transaction_day": 28, "transaction_count": 14661, "fraud_count": 248, "fraud_value": 377872026.36, "fraud_rate": 0.016915626492053748}, {"transaction_day": 29, "transaction_count": 54890, "fraud_count": 260, "fraud_value": 501946774.66, "fraud_rate": 0.004736746219712151}, {"transaction_day": 30, "transaction_count": 11287, "fraud_count": 268, "fraud_value": 497002529.51, "fraud_rate": 0.023744130415522282}, {"transaction_day": 31, "transaction_count": 272, "fraud_count": 272, "fraud_value": 448086234.84, "fraud_rate": 1.0}], "top_flags": [{"flag": "Origin account emptied", "fraud_count": 7970, "fraud_value": 10548044238.27, "fraud_capture": 0.9704127602581274}, {"flag": "Large transfer/cash-out", "fraud_count": 5471, "fraud_value": 11833542594.16, "fraud_capture": 0.666139047850968}, {"flag": "New/zero destination", "fraud_count": 5351, "fraud_value": 7965475714.929999, "fraud_capture": 0.6515280652623889}, {"flag": "High amount", "fraud_count": 2731, "fraud_value": 9786084431.49, "fraud_capture": 0.3325216120784123}, {"flag": "Origin balance mismatch", "fraud_count": 20, "fraud_value": 78445424.32, "fraud_capture": 0.0024351637647631805}], "top_transactions": [{"transaction_type": "TRANSFER", "amount": 4212291.0, "risk_score": 100, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C117029699", "destination_account": "C1437693215"}, {"transaction_type": "CASH_OUT", "amount": 542165.09, "risk_score": 100, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C472763382", "destination_account": "C513613035"}, {"transaction_type": "CASH_OUT", "amount": 519973.96, "risk_score": 100, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C2121551683", "destination_account": "C1163619825"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C569887213", "destination_account": "C108986800"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C253028103", "destination_account": "C1080676021"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C1038078902", "destination_account": "C1263635599"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C2043582287", "destination_account": "C1671434698"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C807284917", "destination_account": "C1178949826"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C755917224", "destination_account": "C1269779068"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C743622771", "destination_account": "C984074527"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C684205453", "destination_account": "C1308203588"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C2065416147", "destination_account": "C1337927839"}], "formatted": {"total_transactions": "6,362,620", "total_value": "$1144.39B", "fraud_count": "8,213", "fraud_value": "$12.06B", "fraud_rate": "0.13%", "avg_risk_score": "16.23"}, "segments": {"All": {"kpis": {"total_transactions": 6362620, "total_value": 1144392944759.77, "fraud_count": 8213, "fraud_value": 12056415427.84, "fraud_rate": 0.001290820448180152, "avg_risk_score": 16.229621079052343}, "risk_summary": [{"risk_band": "Low", "fraud_count": 768, "fraud_value": 60650364.16, "fraud_share": 0.09351028856690613}, {"risk_band": "Medium", "fraud_count": 2345, "fraud_value": 279101157.96, "fraud_share": 0.2855229514184829}, {"risk_band": "High", "fraud_count": 3571, "fraud_value": 6299036734.45, "fraud_share": 0.43479849019846584}, {"risk_band": "Critical", "fraud_count": 1529, "fraud_value": 5417627171.27, "fraud_share": 0.18616826981614515}], "daily_trend": [{"transaction_day": 1, "transaction_count": 574255, "fraud_count": 271, "fraud_value": 211163827.46, "fraud_rate": 0.00047191578654082243}, {"transaction_day": 2, "transaction_count": 455238, "fraud_count": 309, "fraud_value": 379239685.07, "fraud_rate": 0.0006787658323777892}, {"transaction_day": 3, "transaction_count": 1070, "fraud_count": 310, "fraud_value": 394508860.6, "fraud_rate": 0.2897196261682243}, {"transaction_day": 4, "transaction_count": 28240, "fraud_count": 262, "fraud_value": 438246816.02, "fraud_rate": 0.009277620396600567}, {"transaction_day": 5, "transaction_count": 9789, "fraud_count": 252, "fraud_value": 244980578.12, "fraud_rate": 0.025743181121667177}, {"transaction_day": 6, "transaction_count": 441005, "fraud_count": 228, "fraud_value": 367233582.4, "fraud_rate": 0.0005170009410324146}, {"transaction_day": 7, "transaction_count": 420583, "fraud_count": 272, "fraud_value": 401790128.8, "fraud_rate": 0.0006467213368110456}, {"transaction_day": 8, "transaction_count": 449637, "fraud_count": 278, "fraud_value": 351994017.01, "fraud_rate": 0.0006182765208379204}, {"transaction_day": 9, "transaction_count": 417919, "fraud_count": 255, "fraud_value": 384571254.76, "fraud_rate": 0.0006101660848154786}, {"transaction_day": 10, "transaction_count": 392945, "fraud_count": 282, "fraud_value": 373060698.37, "fraud_rate": 0.000717657687462622}, {"transaction_day": 11, "transaction_count": 417859, "fraud_count": 262, "fraud_value": 420456884.74, "fraud_rate": 0.0006270057603162789}, {"transaction_day": 12, "transaction_count": 349776, "fraud_count": 298, "fraud_value": 427983144.39, "fraud_rate": 0.0008519738346827684}, {"transaction_day": 13, "transaction_count": 428583, "fraud_count": 242, "fraud_value": 424150490.42, "fraud_rate": 0.0005646514210782976}, {"transaction_day": 14, "transaction_count": 397876, "fraud_count": 246, "fraud_value": 273871833.92, "fraud_rate": 0.0006182830831716414}, {"transaction_day": 15, "transaction_count": 401282, "fraud_count": 250, "fraud_value": 389990810.72, "fraud_rate": 0.0006230032745052108}, {"transaction_day": 16, "transaction_count": 375594, "fraud_count": 252, "fraud_value": 335599134.8, "fraud_rate": 0.0006709372354190961}, {"transaction_day": 17, "transaction_count": 425766, "fraud_count": 320, "fraud_value": 636928450.15, "fraud_rate": 0.0007515865522376141}, {"transaction_day": 18, "transaction_count": 20999, "fraud_count": 268, "fraud_value": 544666009.37, "fraud_rate": 0.012762512500595267}, {"transaction_day": 19, "transaction_count": 11300, "fraud_count": 256, "fraud_value": 460728183.88, "fraud_rate": 0.02265486725663717}, {"transaction_day": 20, "transaction_count": 19727, "fraud_count": 236, "fraud_value": 276683328.7, "fraud_rate": 0.01196329903178385}, {"transaction_day": 21, "transaction_count": 24593, "fraud_count": 272, "fraud_value": 389222618.62, "fraud_rate": 0.01106005774000732}, {"transaction_day": 22, "transaction_count": 53437, "fraud_count": 256, "fraud_value": 408818642.14, "fraud_rate": 0.0047906881000056144}, {"transaction_day": 23, "transaction_count": 51012, "fraud_count": 216, "fraud_value": 219389372.0, "fraud_rate": 0.004234297812279464}, {"transaction_day": 24, "transaction_count": 32709, "fraud_count": 280, "fraud_value": 334491241.74, "fraud_rate": 0.008560335075972973}, {"transaction_day": 25, "transaction_count": 57853, "fraud_count": 240, "fraud_value": 308205485.56, "fraud_rate": 0.004148445197310425}, {"transaction_day": 26, "transaction_count": 13885, "fraud_count": 272, "fraud_value": 395936994.59, "fraud_rate": 0.019589485055815627}, {"transaction_day": 27, "transaction_count": 8578, "fraud_count": 280, "fraud_value": 437595788.12, "fraud_rate": 0.03264164140825367}, {"transaction_day": 28, "transaction_count": 14661, "fraud_count": 248, "fraud_value": 377872026.36, "fraud_rate": 0.016915626492053748}, {"transaction_day": 29, "transaction_count": 54890, "fraud_count": 260, "fraud_value": 501946774.66, "fraud_rate": 0.004736746219712151}, {"transaction_day": 30, "transaction_count": 11287, "fraud_count": 268, "fraud_value": 497002529.51, "fraud_rate": 0.023744130415522282}, {"transaction_day": 31, "transaction_count": 272, "fraud_count": 272, "fraud_value": 448086234.84, "fraud_rate": 1.0}], "top_flags": [{"flag": "Origin account emptied", "fraud_count": 7970, "fraud_value": 10548044238.27, "fraud_capture": 0.9704127602581274}, {"flag": "Large transfer/cash-out", "fraud_count": 5471, "fraud_value": 11833542594.16, "fraud_capture": 0.666139047850968}, {"flag": "New/zero destination", "fraud_count": 5351, "fraud_value": 7965475714.929999, "fraud_capture": 0.6515280652623889}, {"flag": "High amount", "fraud_count": 2731, "fraud_value": 9786084431.49, "fraud_capture": 0.3325216120784123}, {"flag": "Origin balance mismatch", "fraud_count": 20, "fraud_value": 78445424.32, "fraud_capture": 0.0024351637647631805}], "top_transactions": [{"transaction_type": "TRANSFER", "amount": 4212291.0, "risk_score": 100, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C117029699", "destination_account": "C1437693215"}, {"transaction_type": "CASH_OUT", "amount": 542165.09, "risk_score": 100, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C472763382", "destination_account": "C513613035"}, {"transaction_type": "CASH_OUT", "amount": 519973.96, "risk_score": 100, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C2121551683", "destination_account": "C1163619825"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C569887213", "destination_account": "C108986800"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C253028103", "destination_account": "C1080676021"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C1038078902", "destination_account": "C1263635599"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C2043582287", "destination_account": "C1671434698"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C807284917", "destination_account": "C1178949826"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C755917224", "destination_account": "C1269779068"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C743622771", "destination_account": "C984074527"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C684205453", "destination_account": "C1308203588"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C2065416147", "destination_account": "C1337927839"}], "formatted": {"total_transactions": "6,362,620", "total_value": "$1144.39B", "fraud_count": "8,213", "fraud_value": "$12.06B", "fraud_rate": "0.13%", "avg_risk_score": "16.23"}}, "CASH_IN": {"kpis": {"total_transactions": 1399284, "total_value": 236367391912.46, "fraud_count": 0, "fraud_value": 0.0, "fraud_rate": 0.0, "avg_risk_score": 11.186518405127194}, "risk_summary": [{"risk_band": "Low", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}, {"risk_band": "Medium", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}, {"risk_band": "High", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}, {"risk_band": "Critical", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}], "daily_trend": [{"transaction_day": 1, "transaction_count": 124026, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 2, "transaction_count": 99707, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 3, "transaction_count": 137, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 4, "transaction_count": 4848, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 5, "transaction_count": 1450, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 6, "transaction_count": 99972, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 7, "transaction_count": 93735, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 8, "transaction_count": 99924, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 9, "transaction_count": 89361, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 10, "transaction_count": 85807, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 11, "transaction_count": 91109, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 12, "transaction_count": 74454, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 13, "transaction_count": 95840, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 14, "transaction_count": 87298, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 15, "transaction_count": 89636, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 16, "transaction_count": 82591, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 17, "transaction_count": 93494, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 18, "transaction_count": 5065, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 19, "transaction_count": 2709, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 20, "transaction_count": 4366, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 21, "transaction_count": 5634, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 22, "transaction_count": 12005, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 23, "transaction_count": 11552, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 24, "transaction_count": 7417, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 25, "transaction_count": 13088, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 26, "transaction_count": 3289, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 27, "transaction_count": 2093, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 28, "transaction_count": 3576, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 29, "transaction_count": 12682, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 30, "transaction_count": 2419, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}], "top_flags": [{"flag": "High amount", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "Large transfer/cash-out", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "Origin account emptied", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "New/zero destination", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "Origin balance mismatch", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}], "top_transactions": [], "formatted": {"total_transactions": "1,399,284", "total_value": "$236.37B", "fraud_count": "0", "fraud_value": "$0", "fraud_rate": "0.00%", "avg_risk_score": "11.19"}}, "CASH_OUT": {"kpis": {"total_transactions": 2237500, "total_value": 394412995224.49, "fraud_count": 4116, "fraud_value": 5989202243.83, "fraud_rate": 0.0018395530726256983, "avg_risk_score": 25.092751459217872}, "risk_summary": [{"risk_band": "Low", "fraud_count": 747, "fraud_value": 60643344.57, "fraud_share": 0.1814868804664723}, {"risk_band": "Medium", "fraud_count": 1004, "fraud_value": 162623026.44, "fraud_share": 0.24392614188532555}, {"risk_band": "High", "fraud_count": 1352, "fraud_value": 3035271344.65, "fraud_share": 0.32847424684159376}, {"risk_band": "Critical", "fraud_count": 1013, "fraud_value": 2730664528.17, "fraud_share": 0.24611273080660837}], "daily_trend": [{"transaction_day": 1, "transaction_count": 204397, "fraud_count": 141, "fraud_value": 105052284.0, "fraud_rate": 0.0006898339995205409}, {"transaction_day": 2, "transaction_count": 164605, "fraud_count": 156, "fraud_value": 189542212.63, "fraud_rate": 0.0009477233376871905}, {"transaction_day": 3, "transaction_count": 240, "fraud_count": 155, "fraud_value": 197254430.3, "fraud_rate": 0.6458333333333334}, {"transaction_day": 4, "transaction_count": 6252, "fraud_count": 131, "fraud_value": 219123408.01, "fraud_rate": 0.0209532949456174}, {"transaction_day": 5, "transaction_count": 1769, "fraud_count": 126, "fraud_value": 122490289.06, "fraud_rate": 0.07122668174109667}, {"transaction_day": 6, "transaction_count": 159596, "fraud_count": 114, "fraud_value": 183616791.2, "fraud_rate": 0.0007143036166319958}, {"transaction_day": 7, "transaction_count": 151338, "fraud_count": 136, "fraud_value": 200895064.4, "fraud_rate": 0.0008986507024012475}, {"transaction_day": 8, "transaction_count": 159368, "fraud_count": 140, "fraud_value": 176278328.06, "fraud_rate": 0.0008784699563274936}, {"transaction_day": 9, "transaction_count": 147654, "fraud_count": 128, "fraud_value": 189954440.76, "fraud_rate": 0.0008668915166537988}, {"transaction_day": 10, "transaction_count": 139113, "fraud_count": 142, "fraud_value": 186597841.1, "fraud_rate": 0.0010207529130994227}, {"transaction_day": 11, "transaction_count": 148021, "fraud_count": 131, "fraud_value": 209556941.33, "fraud_rate": 0.0008850095594544017}, {"transaction_day": 12, "transaction_count": 121504, "fraud_count": 149, "fraud_value": 213723259.99, "fraud_rate": 0.0012262970766394523}, {"transaction_day": 13, "transaction_count": 151884, "fraud_count": 121, "fraud_value": 212075245.21, "fraud_rate": 0.0007966606094124463}, {"transaction_day": 14, "transaction_count": 138626, "fraud_count": 123, "fraud_value": 136935916.96, "fraud_rate": 0.0008872794425288185}, {"transaction_day": 15, "transaction_count": 140175, "fraud_count": 125, "fraud_value": 194995405.35999998, "fraud_rate": 0.0008917424647761727}, {"transaction_day": 16, "transaction_count": 131588, "fraud_count": 126, "fraud_value": 167799567.4, "fraud_rate": 0.0009575341216524303}, {"transaction_day": 17, "transaction_count": 152162, "fraud_count": 160, "fraud_value": 316018128.53, "fraud_rate": 0.0010515108897096515}, {"transaction_day": 18, "transaction_count": 6201, "fraud_count": 134, "fraud_value": 262540484.5, "fraud_rate": 0.02160941783583293}, {"transaction_day": 19, "transaction_count": 3230, "fraud_count": 128, "fraud_value": 230364091.94, "fraud_rate": 0.039628482972136225}, {"transaction_day": 20, "transaction_count": 6191, "fraud_count": 118, "fraud_value": 138341664.35, "fraud_rate": 0.019059925698594736}, {"transaction_day": 21, "transaction_count": 7567, "fraud_count": 136, "fraud_value": 194611309.31, "fraud_rate": 0.017972776529668298}, {"transaction_day": 22, "transaction_count": 16732, "fraud_count": 128, "fraud_value": 204409321.07, "fraud_rate": 0.007650011953143677}, {"transaction_day": 23, "transaction_count": 16132, "fraud_count": 108, "fraud_value": 109694686.0, "fraud_rate": 0.006694768162658071}, {"transaction_day": 24, "transaction_count": 10676, "fraud_count": 140, "fraud_value": 165457472.32, "fraud_rate": 0.013113525665043087}, {"transaction_day": 25, "transaction_count": 19054, "fraud_count": 120, "fraud_value": 153925805.67, "fraud_rate": 0.006297890206780728}, {"transaction_day": 26, "transaction_count": 4214, "fraud_count": 136, "fraud_value": 196697165.16, "fraud_rate": 0.0322733744660655}, {"transaction_day": 27, "transaction_count": 2834, "fraud_count": 140, "fraud_value": 213598371.52, "fraud_rate": 0.04940014114326041}, {"transaction_day": 28, "transaction_count": 4229, "fraud_count": 124, "fraud_value": 187215492.45, "fraud_rate": 0.02932135256561835}, {"transaction_day": 29, "transaction_count": 17965, "fraud_count": 130, "fraud_value": 250973387.33, "fraud_rate": 0.007236292791539103}, {"transaction_day": 30, "transaction_count": 4047, "fraud_count": 134, "fraud_value": 246915721.96, "fraud_rate": 0.033110946380034596}, {"transaction_day": 31, "transaction_count": 136, "fraud_count": 136, "fraud_value": 212547715.95, "fraud_rate": 1.0}], "top_flags": [{"flag": "Origin account emptied", "fraud_count": 4057, "fraud_value": 5984228854.5, "fraud_capture": 0.9856656948493683}, {"flag": "Large transfer/cash-out", "fraud_count": 2731, "fraud_value": 5877209344.3, "fraud_capture": 0.6635082604470359}, {"flag": "High amount", "fraud_count": 2073, "fraud_value": 5679121788.389999, "fraud_capture": 0.5036443148688047}, {"flag": "New/zero destination", "fraud_count": 1259, "fraud_value": 1902912929.0700002, "fraud_capture": 0.30587949465500486}, {"flag": "Origin balance mismatch", "fraud_count": 3, "fraud_value": 536665.68, "fraud_capture": 0.0007288629737609329}], "top_transactions": [{"transaction_type": "CASH_OUT", "amount": 542165.09, "risk_score": 100, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C472763382", "destination_account": "C513613035"}, {"transaction_type": "CASH_OUT", "amount": 519973.96, "risk_score": 100, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C2121551683", "destination_account": "C1163619825"}], "formatted": {"total_transactions": "2,237,500", "total_value": "$394.41B", "fraud_count": "4,116", "fraud_value": "$5.99B", "fraud_rate": "0.18%", "avg_risk_score": "25.09"}}, "DEBIT": {"kpis": {"total_transactions": 41432, "total_value": 227199221.28000003, "fraud_count": 0, "fraud_value": 0.0, "fraud_rate": 0.0, "avg_risk_score": 5.3591827572890525}, "risk_summary": [{"risk_band": "Low", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}, {"risk_band": "Medium", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}, {"risk_band": "High", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}, {"risk_band": "Critical", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}], "daily_trend": [{"transaction_day": 1, "transaction_count": 4470, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 2, "transaction_count": 2510, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 3, "transaction_count": 24, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 4, "transaction_count": 340, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 5, "transaction_count": 194, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 6, "transaction_count": 2663, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 7, "transaction_count": 2539, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 8, "transaction_count": 2895, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 9, "transaction_count": 2128, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 10, "transaction_count": 2413, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 11, "transaction_count": 2049, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 12, "transaction_count": 2194, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 13, "transaction_count": 2626, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 14, "transaction_count": 2881, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 15, "transaction_count": 3271, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 16, "transaction_count": 2414, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 17, "transaction_count": 2878, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 18, "transaction_count": 186, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 19, "transaction_count": 66, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 20, "transaction_count": 138, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 21, "transaction_count": 112, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 22, "transaction_count": 522, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 23, "transaction_count": 409, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 24, "transaction_count": 196, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 25, "transaction_count": 491, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 26, "transaction_count": 110, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 27, "transaction_count": 30, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 28, "transaction_count": 96, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 29, "transaction_count": 462, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 30, "transaction_count": 125, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}], "top_flags": [{"flag": "High amount", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "Large transfer/cash-out", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "Origin account emptied", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "New/zero destination", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "Origin balance mismatch", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}], "top_transactions": [], "formatted": {"total_transactions": "41,432", "total_value": "$227.20M", "fraud_count": "0", "fraud_value": "$0", "fraud_rate": "0.00%", "avg_risk_score": "5.36"}}, "PAYMENT": {"kpis": {"total_transactions": 2151495, "total_value": 28093371138.369995, "fraud_count": 0, "fraud_value": 0.0, "fraud_rate": 0.0, "avg_risk_score": 5.823983560268557}, "risk_summary": [{"risk_band": "Low", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}, {"risk_band": "Medium", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}, {"risk_band": "High", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}, {"risk_band": "Critical", "fraud_count": 0.0, "fraud_value": 0.0, "fraud_share": 0}], "daily_trend": [{"transaction_day": 1, "transaction_count": 194676, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 2, "transaction_count": 150147, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 3, "transaction_count": 480, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 4, "transaction_count": 14286, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 5, "transaction_count": 5470, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 6, "transaction_count": 142460, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 7, "transaction_count": 138250, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 8, "transaction_count": 149776, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 9, "transaction_count": 144781, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 10, "transaction_count": 132895, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 11, "transaction_count": 142592, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 12, "transaction_count": 123788, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 13, "transaction_count": 141460, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 14, "transaction_count": 135173, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 15, "transaction_count": 134424, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 16, "transaction_count": 127445, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 17, "transaction_count": 141614, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 18, "transaction_count": 7680, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 19, "transaction_count": 4302, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 20, "transaction_count": 7081, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 21, "transaction_count": 8739, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 22, "transaction_count": 19381, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 23, "transaction_count": 18261, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 24, "transaction_count": 11322, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 25, "transaction_count": 19871, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 26, "transaction_count": 5028, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 27, "transaction_count": 2733, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 28, "transaction_count": 5265, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 29, "transaction_count": 18433, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}, {"transaction_day": 30, "transaction_count": 3682, "fraud_count": 0.0, "fraud_value": 0.0, "fraud_rate": 0.0}], "top_flags": [{"flag": "High amount", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "Large transfer/cash-out", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "Origin account emptied", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "New/zero destination", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}, {"flag": "Origin balance mismatch", "fraud_count": 0, "fraud_value": 0.0, "fraud_capture": 0}], "top_transactions": [], "formatted": {"total_transactions": "2,151,495", "total_value": "$28.09B", "fraud_count": "0", "fraud_value": "$0", "fraud_rate": "0.00%", "avg_risk_score": "5.82"}}, "TRANSFER": {"kpis": {"total_transactions": 532909, "total_value": 485291987263.1701, "fraud_count": 4097, "fraud_value": 6067213184.01, "fraud_rate": 0.007687991758442811, "avg_risk_score": 35.113782822207924}, "risk_summary": [{"risk_band": "Low", "fraud_count": 21, "fraud_value": 7019.59, "fraud_share": 0.005125701732975348}, {"risk_band": "Medium", "fraud_count": 1341, "fraud_value": 116478131.52, "fraud_share": 0.3273126678057115}, {"risk_band": "High", "fraud_count": 2219, "fraud_value": 3263765389.8, "fraud_share": 0.5416158164510617}, {"risk_band": "Critical", "fraud_count": 516, "fraud_value": 2686962643.1, "fraud_share": 0.1259458140102514}], "daily_trend": [{"transaction_day": 1, "transaction_count": 46686, "fraud_count": 130, "fraud_value": 106111543.46, "fraud_rate": 0.0027845606820031702}, {"transaction_day": 2, "transaction_count": 38269, "fraud_count": 153, "fraud_value": 189697472.44, "fraud_rate": 0.003998014058376231}, {"transaction_day": 3, "transaction_count": 189, "fraud_count": 155, "fraud_value": 197254430.3, "fraud_rate": 0.8201058201058201}, {"transaction_day": 4, "transaction_count": 2514, "fraud_count": 131, "fraud_value": 219123408.01, "fraud_rate": 0.05210819411296738}, {"transaction_day": 5, "transaction_count": 906, "fraud_count": 126, "fraud_value": 122490289.06, "fraud_rate": 0.1390728476821192}, {"transaction_day": 6, "transaction_count": 36314, "fraud_count": 114, "fraud_value": 183616791.2, "fraud_rate": 0.0031392851241945257}, {"transaction_day": 7, "transaction_count": 34721, "fraud_count": 136, "fraud_value": 200895064.4, "fraud_rate": 0.003916937876213243}, {"transaction_day": 8, "transaction_count": 37674, "fraud_count": 138, "fraud_value": 175715688.95, "fraud_rate": 0.003663003663003663}, {"transaction_day": 9, "transaction_count": 33995, "fraud_count": 127, "fraud_value": 194616814.0, "fraud_rate": 0.003735843506398}, {"transaction_day": 10, "transaction_count": 32717, "fraud_count": 140, "fraud_value": 186462857.27, "fraud_rate": 0.004279120946297032}, {"transaction_day": 11, "transaction_count": 34088, "fraud_count": 131, "fraud_value": 210899943.41, "fraud_rate": 0.0038429946022060547}, {"transaction_day": 12, "transaction_count": 27836, "fraud_count": 149, "fraud_value": 214259884.4, "fraud_rate": 0.005352780571921253}, {"transaction_day": 13, "transaction_count": 36773, "fraud_count": 121, "fraud_value": 212075245.21, "fraud_rate": 0.003290457672749028}, {"transaction_day": 14, "transaction_count": 33898, "fraud_count": 123, "fraud_value": 136935916.96, "fraud_rate": 0.003628532656793911}, {"transaction_day": 15, "transaction_count": 33776, "fraud_count": 125, "fraud_value": 194995405.35999998, "fraud_rate": 0.0037008526764566556}, {"transaction_day": 16, "transaction_count": 31556, "fraud_count": 126, "fraud_value": 167799567.4, "fraud_rate": 0.003992901508429458}, {"transaction_day": 17, "transaction_count": 35618, "fraud_count": 160, "fraud_value": 320910321.62, "fraud_rate": 0.004492110730529507}, {"transaction_day": 18, "transaction_count": 1867, "fraud_count": 134, "fraud_value": 282125524.87, "fraud_rate": 0.07177289769683985}, {"transaction_day": 19, "transaction_count": 993, "fraud_count": 128, "fraud_value": 230364091.94, "fraud_rate": 0.12890231621349446}, {"transaction_day": 20, "transaction_count": 1951, "fraud_count": 118, "fraud_value": 138341664.35, "fraud_rate": 0.06048180420297283}, {"transaction_day": 21, "transaction_count": 2541, "fraud_count": 136, "fraud_value": 194611309.31, "fraud_rate": 0.05352223534041716}, {"transaction_day": 22, "transaction_count": 4797, "fraud_count": 128, "fraud_value": 204409321.07, "fraud_rate": 0.026683343756514488}, {"transaction_day": 23, "transaction_count": 4658, "fraud_count": 108, "fraud_value": 109694686.0, "fraud_rate": 0.023185916702447403}, {"transaction_day": 24, "transaction_count": 3098, "fraud_count": 140, "fraud_value": 169033769.42, "fraud_rate": 0.045190445448676564}, {"transaction_day": 25, "transaction_count": 5349, "fraud_count": 120, "fraud_value": 154279679.89, "fraud_rate": 0.022434099831744252}, {"transaction_day": 26, "transaction_count": 1244, "fraud_count": 136, "fraud_value": 199239829.43, "fraud_rate": 0.10932475884244373}, {"transaction_day": 27, "transaction_count": 888, "fraud_count": 140, "fraud_value": 223997416.6, "fraud_rate": 0.15765765765765766}, {"transaction_day": 28, "transaction_count": 1495, "fraud_count": 124, "fraud_value": 190656533.91, "fraud_rate": 0.08294314381270904}, {"transaction_day": 29, "transaction_count": 5348, "fraud_count": 130, "fraud_value": 250973387.33, "fraud_rate": 0.024308152580403888}, {"transaction_day": 30, "transaction_count": 1014, "fraud_count": 134, "fraud_value": 250086807.55, "fraud_rate": 0.13214990138067062}, {"transaction_day": 31, "transaction_count": 136, "fraud_count": 136, "fraud_value": 235538518.89, "fraud_rate": 1.0}], "top_flags": [{"flag": "New/zero destination", "fraud_count": 4092, "fraud_value": 6062562785.860001, "fraud_capture": 0.9987795948254821}, {"flag": "Origin account emptied", "fraud_count": 3913, "fraud_value": 4563815383.7699995, "fraud_capture": 0.9550890895777399}, {"flag": "Large transfer/cash-out", "fraud_count": 2740, "fraud_value": 5956333249.860001, "fraud_capture": 0.668782035635831}, {"flag": "High amount", "fraud_count": 658, "fraud_value": 4106962643.1000004, "fraud_capture": 0.1606053209665609}, {"flag": "Origin balance mismatch", "fraud_count": 17, "fraud_value": 77908758.64, "fraud_capture": 0.004149377593360996}], "top_transactions": [{"transaction_type": "TRANSFER", "amount": 4212291.0, "risk_score": 100, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C117029699", "destination_account": "C1437693215"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C569887213", "destination_account": "C108986800"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C253028103", "destination_account": "C1080676021"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C1038078902", "destination_account": "C1263635599"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C2043582287", "destination_account": "C1671434698"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C807284917", "destination_account": "C1178949826"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C755917224", "destination_account": "C1269779068"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C743622771", "destination_account": "C984074527"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C684205453", "destination_account": "C1308203588"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C2065416147", "destination_account": "C1337927839"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C1463882612", "destination_account": "C1665125795"}, {"transaction_type": "TRANSFER", "amount": 10000000.0, "risk_score": 95, "risk_band": "Critical", "fraud_status": "Legitimate", "origin_account": "C422180575", "destination_account": "C1406877571"}], "formatted": {"total_transactions": "532,909", "total_value": "$485.29B", "fraud_count": "4,097", "fraud_value": "$6.07B", "fraud_rate": "0.77%", "avg_risk_score": "35.11"}}}};
+
+    const formatMoney = value => {
+      const abs = Math.abs(value);
+      if (abs >= 1e9) return "$" + (value / 1e9).toFixed(2) + "B";
+      if (abs >= 1e6) return "$" + (value / 1e6).toFixed(2) + "M";
+      if (abs >= 1e3) return "$" + (value / 1e3).toFixed(1) + "K";
+      return "$" + value.toLocaleString();
+    };
+    const formatNum = value => value.toLocaleString(undefined, { maximumFractionDigits: 0 });
+    const formatPct = value => (value * 100).toFixed(2) + "%";
+    const typeLabels = {
+      All: "All Types",
+      TRANSFER: "Transfer",
+      CASH_OUT: "Cash-out",
+      CASH_IN: "Cash-in",
+      PAYMENT: "Payment",
+      DEBIT: "Debit"
+    };
+    const typeLabel = type => typeLabels[type] || type;
+    let currentType = "All";
+
+    function currentSegment() {
+      return metrics.segments[currentType] || metrics.segments.All;
+    }
+
+    function renderControls() {
+      const preferredOrder = ["All", "TRANSFER", "CASH_OUT"];
+      const controlLabels = {
+        All: "All Types",
+        TRANSFER: "Transfer",
+        CASH_OUT: "Cashout"
+      };
+      const available = Object.keys(metrics.segments);
+      const ordered = preferredOrder.filter(type => available.includes(type));
+      document.getElementById("typeControls").innerHTML = ordered.map(type => `
+        <button type="button" class="${type === currentType ? "active" : ""}" data-type="${type}">
+          ${controlLabels[type] || typeLabel(type)}
+        </button>
+      `).join("");
+      document.querySelectorAll("#typeControls button").forEach(button => {
+        button.addEventListener("click", () => {
+          currentType = button.dataset.type;
+          renderDashboard();
+        });
+      });
+    }
+
+    function renderFocusNote(segment) {
+      const label = currentType === "All" ? "all transaction types" : typeLabel(currentType);
+      document.getElementById("focusNote").textContent =
+        `Showing ${label}. This focus updates the KPIs, risk bands, fraud flags, daily trend, and high-risk review queue.`;
+    }
+
+    function renderKpis(segment) {
+      const f = segment.formatted;
+      const cards = [
+        ["Total Transactions", f.total_transactions, "Full PaySim dataset"],
+        ["Confirmed Fraud", f.fraud_count, "Labeled fraud rows"],
+        ["Fraud Rate", f.fraud_rate, "Full dataset rate"],
+        ["Fraud Value", f.fraud_value, "Confirmed exposure"],
+        ["Avg Risk Score", f.avg_risk_score, "Weighted average"]
+      ];
+      document.getElementById("kpis").innerHTML = cards.map(([label, value, note]) => `
+        <div class="card">
+          <div class="label">${label}</div>
+          <div class="value">${value}</div>
+          <div class="note">${note}</div>
+        </div>
+      `).join("");
+    }
+
+    function barChart(el, data, options) {
+      const width = 640;
+      const height = 310;
+      const margin = { top: 18, right: 32, bottom: 66, left: 86 };
+      const plotW = width - margin.left - margin.right;
+      const plotH = height - margin.top - margin.bottom;
+      const max = Math.max(...data.map(d => d.value), 1);
+      const barW = plotW / data.length * 0.62;
+      const gap = plotW / data.length;
+      const rows = data.map((d, i) => {
+        const h = d.value / max * plotH;
+        const x = margin.left + i * gap + (gap - barW) / 2;
+        const y = margin.top + plotH - h;
+        return `
+          <rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="${d.color || options.color}" opacity="${d.opacity ?? 1}" stroke="${d.stroke || "none"}" stroke-width="3" rx="3"></rect>
+          <text x="${x + barW / 2}" y="${Math.max(14, y - 7)}" class="value-label" text-anchor="middle">${d.labelValue}</text>
+          <text x="${x + barW / 2}" y="${margin.top + plotH + 24}" class="chart-label" text-anchor="middle">${d.label}</text>
+        `;
+      }).join("");
+      const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => {
+        const y = margin.top + plotH - t * plotH;
+        return `
+          <line x1="${margin.left}" y1="${y}" x2="${margin.left + plotW}" y2="${y}" class="tick"></line>
+          <text x="${margin.left - 10}" y="${y + 4}" class="axis-label" text-anchor="end">${options.tick(max * t)}</text>
+        `;
+      }).join("");
+      document.getElementById(el).innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${options.title}">
+          ${ticks}
+          <line x1="${margin.left}" y1="${margin.top + plotH}" x2="${margin.left + plotW}" y2="${margin.top + plotH}" class="axis"></line>
+          ${rows}
+        </svg>
+      `;
+    }
+
+    function horizontalBarChart(el, data, options) {
+      const width = 640;
+      const height = 310;
+      const margin = { top: 18, right: 92, bottom: 30, left: 186 };
+      const plotW = width - margin.left - margin.right;
+      const plotH = height - margin.top - margin.bottom;
+      const max = Math.max(...data.map(d => d.value), 1);
+      const rowH = plotH / data.length;
+      const barH = Math.min(28, rowH * 0.58);
+      const rows = data.map((d, i) => {
+        const w = d.value / max * plotW;
+        const y = margin.top + i * rowH + (rowH - barH) / 2;
+        const x = margin.left;
+        return `
+          <text x="${margin.left - 10}" y="${y + barH / 2 + 4}" class="chart-label" text-anchor="end">${d.label}</text>
+          <rect x="${x}" y="${y}" width="${w}" height="${barH}" fill="${d.color || options.color}" rx="3"></rect>
+          <text x="${x + w + 8}" y="${y + barH / 2 + 4}" class="value-label">${d.labelValue}</text>
+        `;
+      }).join("");
+      const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => {
+        const x = margin.left + t * plotW;
+        return `
+          <line x1="${x}" y1="${margin.top}" x2="${x}" y2="${margin.top + plotH}" class="tick"></line>
+          <text x="${x}" y="${height - 8}" class="axis-label" text-anchor="middle">${options.tick(max * t)}</text>
+        `;
+      }).join("");
+      document.getElementById(el).innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${options.title}">
+          ${ticks}
+          <line x1="${margin.left}" y1="${margin.top + plotH}" x2="${margin.left + plotW}" y2="${margin.top + plotH}" class="axis"></line>
+          ${rows}
+        </svg>
+      `;
+    }
+
+    function lineChart(el, data) {
+      const width = 1280;
+      const height = 320;
+      const margin = { top: 18, right: 28, bottom: 48, left: 74 };
+      const plotW = width - margin.left - margin.right;
+      const plotH = height - margin.top - margin.bottom;
+      const maxX = Math.max(...data.map(d => d.transaction_day));
+      const minX = Math.min(...data.map(d => d.transaction_day));
+      const maxY = Math.max(...data.map(d => d.fraud_count), 1);
+      const points = data.map(d => {
+        const x = margin.left + ((d.transaction_day - minX) / (maxX - minX || 1)) * plotW;
+        const y = margin.top + plotH - (d.fraud_count / maxY) * plotH;
+        return [x, y, d];
+      });
+      const path = points.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+      const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => {
+        const y = margin.top + plotH - t * plotH;
+        return `
+          <line x1="${margin.left}" y1="${y}" x2="${margin.left + plotW}" y2="${y}" class="tick"></line>
+          <text x="${margin.left - 10}" y="${y + 4}" class="axis-label" text-anchor="end">${Math.round(maxY * t)}</text>
+        `;
+      }).join("");
+      const dots = points.map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#d93838"><title>Day ${d.transaction_day}: ${d.fraud_count} fraud transactions</title></circle>`).join("");
+      document.getElementById(el).innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily fraud trend">
+          ${ticks}
+          <path d="${path}" fill="none" stroke="#d93838" stroke-width="3"></path>
+          ${dots}
+          <line x1="${margin.left}" y1="${margin.top + plotH}" x2="${margin.left + plotW}" y2="${margin.top + plotH}" class="axis"></line>
+          <text x="${margin.left}" y="${height - 10}" class="axis-label">Simulation day</text>
+        </svg>
+      `;
+    }
+
+    function renderTable(segment) {
+      const rows = segment.top_transactions.map(row => `
+        <tr>
+          <td>${typeLabel(row.transaction_type)}</td>
+          <td class="num">${formatMoney(row.amount)}</td>
+          <td class="num">${row.risk_score}</td>
+          <td>${row.risk_band}</td>
+          <td>${row.fraud_status}</td>
+          <td>${row.origin_account}</td>
+          <td>${row.destination_account}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">No high-risk transactions for this focus.</td></tr>`;
+      document.getElementById("topTransactions").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th class="num">Amount</th>
+              <th class="num">Risk Score</th>
+              <th>Risk Band</th>
+              <th>Status</th>
+              <th>Origin</th>
+              <th>Destination</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function typeBarStyle(row, activeColor) {
+      const isFocused = currentType === "All" || row.transaction_type === currentType;
+      return {
+        opacity: isFocused ? 1 : 0.35,
+        stroke: row.transaction_type === currentType ? "#17202a" : "none",
+        color: row.fraud_count > 0 || row.fraud_value > 0 ? activeColor : "#cbd5e1"
+      };
+    }
+
+    function renderDashboard() {
+      const segment = currentSegment();
+      renderControls();
+      renderFocusNote(segment);
+      renderKpis(segment);
+
+      barChart("fraudValueByType", metrics.type_summary.map(d => ({
+        label: typeLabel(d.transaction_type),
+        value: d.fraud_value,
+        labelValue: formatMoney(d.fraud_value),
+        ...typeBarStyle(d, "#d93838")
+      })), { color: "#d93838", tick: formatMoney, title: "Fraud value by transaction type" });
+
+      barChart("fraudRateByType", metrics.type_summary.map(d => ({
+        label: typeLabel(d.transaction_type),
+        value: d.fraud_rate,
+        labelValue: formatPct(d.fraud_rate),
+        ...typeBarStyle(d, "#0f766e")
+      })), { color: "#0f766e", tick: formatPct, title: "Fraud rate by transaction type" });
+
+      barChart("fraudByRisk", segment.risk_summary.map(d => ({
+        label: d.risk_band,
+        value: d.fraud_count,
+        labelValue: formatNum(d.fraud_count),
+        color: d.risk_band === "Critical" ? "#991b1b" : d.risk_band === "High" ? "#d93838" : d.risk_band === "Medium" ? "#f59e0b" : "#8fb6d8"
+      })), { color: "#d93838", tick: formatNum, title: "Confirmed fraud by risk band" });
+
+      horizontalBarChart("flagCapture", segment.top_flags.map(d => ({
+        label: d.flag,
+        value: d.fraud_capture,
+        labelValue: formatPct(d.fraud_capture),
+        color: d.fraud_count > 0 ? "#0f766e" : "#cbd5e1"
+      })), { color: "#0f766e", tick: formatPct, title: "Fraud flag capture" });
+
+      lineChart("dailyTrend", segment.daily_trend);
+      renderTable(segment);
+    }
+
+    renderDashboard();
+  </script>
+</body>
+</html>

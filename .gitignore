@@ -1,0 +1,5 @@
+data/raw/*.csv
+data/processed/*.csv
+*.db
+__pycache__/
+.DS_Store
